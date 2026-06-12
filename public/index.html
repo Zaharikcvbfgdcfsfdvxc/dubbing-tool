@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dubbing Tool</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #f5f5f5; color: #1f2937; }
+    header { background: #2563eb; color: #fff; padding: 24px; text-align: center; }
+    main { max-width: 1080px; margin: 24px auto; padding: 0 16px 24px; }
+    section { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); margin-bottom: 18px; }
+    .file-upload, .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+    label { min-width: 180px; font-weight: 600; }
+    input[type="file"] { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid #d1d5db; background: #fff; }
+    button { border: none; border-radius: 10px; padding: 12px 18px; background: #2563eb; color: white; cursor: pointer; font-size: 1rem; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .content { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; height: 600px; }
+    .content > section { display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; }
+    .items-list { flex: 1; overflow-y: auto; padding-right: 8px; margin-right: -8px; }
+    .items-list::-webkit-scrollbar { width: 6px; }
+    .items-list::-webkit-scrollbar-track { background: transparent; }
+    .items-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .items-list::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .details-panel { display: grid; gap: 12px; overflow: hidden; padding-right: 0; margin-right: 0; }
+    .details-panel::-webkit-scrollbar { display: none; }
+    .details-panel::-webkit-scrollbar-track { background: transparent; }
+    .details-panel::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .details-panel::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .item-card { border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px; margin-bottom: 12px; background: #fff; }
+    .item-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .item-name { font-weight: 700; font-size: 1rem; }
+    .status-badge { font-size: 0.9rem; font-weight: 700; }
+    .status-ok { color: #047857; }
+    .status-bad { color: #b91c1c; }
+    .audio { width: 100%; margin-top: 12px; border-radius: 10px; background: #f9fafb; }
+    .detail-name { font-weight: 700; font-size: 1.05rem; }
+    .text-block { margin-top: 8px; line-height: 1.6; word-break: break-word; }
+    .detail-controls { display: flex; flex-wrap: wrap; gap: 10px; }
+    .items-list p { margin: 0; color: #4b5563; }
+
+    @media (max-width: 768px) {
+      header { padding: 16px; }
+      main { padding: 0 12px 16px; }
+      section { padding: 16px; margin-bottom: 12px; border-radius: 12px; }
+      .content { grid-template-columns: 1fr; gap: 12px; height: auto; }
+      .content > section { min-height: 400px; max-height: 50vh; }
+      .items-list { flex: 1; overflow-y: auto; }
+      .details-panel { flex: 1; overflow-y: auto; }
+      .file-upload, .actions { gap: 10px; margin-bottom: 12px; }
+      label { min-width: 160px; font-size: 0.95rem; }
+      input[type="file"] { padding: 8px 10px; font-size: 0.95rem; }
+      button { padding: 10px 16px; font-size: 0.95rem; }
+      .item-card { padding: 12px; margin-bottom: 10px; }
+      .detail-controls { gap: 8px; }
+      button { width: 100%; }
+      .item-header button { width: auto; }
+      .text-block { font-size: 0.95rem; margin-top: 6px; }
+    }
+
+    @media (max-width: 480px) {
+      header { padding: 12px; }
+      header h1 { font-size: 1.5rem; margin: 0; }
+      header p { font-size: 0.9rem; margin: 6px 0 0; }
+      main { padding: 0 8px 12px; margin: 12px auto; }
+      section { padding: 12px; margin-bottom: 10px; border-radius: 10px; }
+      .content { gap: 10px; }
+      .content > section { min-height: 350px; max-height: 45vh; }
+      .items-list { flex: 1; overflow-y: auto; }
+      .details-panel { flex: 1; overflow-y: auto; }
+      .file-upload, .actions { gap: 8px; margin-bottom: 10px; flex-direction: column; }
+      label { min-width: 100%; font-size: 0.9rem; }
+      input[type="file"] { font-size: 0.9rem; padding: 8px; }
+      button { padding: 10px 12px; font-size: 0.9rem; width: 100%; }
+      .item-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .item-header button { width: 100%; }
+      .item-card { padding: 10px; margin-bottom: 8px; }
+      .detail-name { font-size: 1rem; }
+      .text-block { font-size: 0.9rem; margin-top: 6px; }
+      .detail-controls { flex-direction: column; }
+      h2 { font-size: 1.2rem; margin: 0 0 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Dubbing Tool</h1>
+    <p>Загрузите ZIP с WAV и TXT внутри, запишите дубляж и скачайте результаты.</p>
+  </header>
+  <main>
+    <section>
+      <h2>1. Загрузить файлы</h2>
+      <div class="file-upload">
+        <label for="zipFile">ZIP с WAV и TXT</label>
+        <input id="zipFile" type="file" accept=".zip" />
+      </div>
+      <div class="actions">
+        <button id="loadButton">Загрузить и обработать</button>
+        <button id="downloadZipButton" disabled>Скачать ZIP с дубляжами</button>
+      </div>
+      <p id="status">Статус: ожидается загрузка.</p>
+    </section>
+
+    <div class="content">
+      <section>
+        <h2>2. Список загруженных WAV</h2>
+        <div id="itemsList" class="items-list">
+          <p>Пока нет файлов.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>3. Управление аудио</h2>
+        <div id="detailsPanel" class="details-panel" style="display:none;">
+          <div class="detail-name" id="detailName"></div>
+          <div class="text-block"><strong>Текст:</strong> <span id="detailTranscript">нет</span></div>
+          <div class="text-block"><strong>Перевод:</strong> <span id="detailTranslation">нет</span></div>
+          <audio id="previewPlayer" class="audio" controls></audio>
+          <div class="detail-controls">
+            <button id="recordButton">Записать дубляж</button>
+            <button id="stopRecordButton" disabled>Остановить запись</button>
+            <button id="playResultButton">Прослушать результат</button>
+            <button id="downloadResultButton">Скачать дубляж</button>
+          </div>
+          <p>Результат записи: <span id="resultFileName">нет</span></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    const zipInput = document.getElementById('zipFile');
+    const loadButton = document.getElementById('loadButton');
+    const downloadZipButton = document.getElementById('downloadZipButton');
+    const status = document.getElementById('status');
+    const itemsList = document.getElementById('itemsList');
+    const detailsPanel = document.getElementById('detailsPanel');
+    const detailName = document.getElementById('detailName');
+    const detailTranscript = document.getElementById('detailTranscript');
+    const detailTranslation = document.getElementById('detailTranslation');
+    const previewPlayer = document.getElementById('previewPlayer');
+    const recordButton = document.getElementById('recordButton');
+    const stopRecordButton = document.getElementById('stopRecordButton');
+    const playResultButton = document.getElementById('playResultButton');
+    const downloadResultButton = document.getElementById('downloadResultButton');
+    const resultFileName = document.getElementById('resultFileName');
+
+    let items = [];
+    let selectedItem = null;
+    let mediaRecorder = null;
+    let recordingChunks = [];
+    let previewUrl = null;
+    let currentAudio = null;
+
+    function parseTranscriptText(text) {
+      const map = new Map();
+      const lines = text.split(/\r?\n/);
+      let block = { mediaId: null, readableId: null, en: null, ru: null, recognized: null };
+
+      const flushBlock = () => {
+        const defaultText = block.recognized || block.en || '';
+        const translation = block.ru || '';
+        const ids = [];
+        if (block.readableId) ids.push(block.readableId);
+        if (block.mediaId) ids.push(block.mediaId);
+        ids.forEach(id => {
+          if (!id) return;
+          map.set(id.toLowerCase(), { transcript: defaultText, translation });
+        });
+        block = { mediaId: null, readableId: null, en: null, ru: null, recognized: null };
+      };
+
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) continue;
+
+        const tabParts = line.split(/\t/).map(p => p.trim()).filter(Boolean);
+        if (tabParts.length >= 2 && /\.wav$/i.test(tabParts[0])) {
+          const name = tabParts[0].replace(/\.wav$/i, '');
+          map.set(name.toLowerCase(), {
+            transcript: tabParts[1] || '',
+            translation: tabParts.slice(2).join(' ') || ''
+          });
+          continue;
+        }
+
+        const pipeParts = line.split(/\|/).map(p => p.trim()).filter(Boolean);
+        if (pipeParts.length >= 2 && /\.wav$/i.test(pipeParts[0])) {
+          const name = pipeParts[0].replace(/\.wav$/i, '');
+          map.set(name.toLowerCase(), {
+            transcript: pipeParts[1] || '',
+            translation: pipeParts.slice(2).join(' ') || ''
+          });
+          continue;
+        }
+
+        const mediaMatch = line.match(/^Media\s+ID:\s*(\S+)/i);
+        if (mediaMatch) {
+          if (block.mediaId || block.readableId || block.en || block.ru || block.recognized) flushBlock();
+          block.mediaId = mediaMatch[1];
+          continue;
+        }
+
+        const readableMatch = line.match(/^Readable\s+ID:\s*(\S+)/i);
+        if (readableMatch) {
+          block.readableId = readableMatch[1];
+          continue;
+        }
+
+        const enMatch = line.match(/^EN:\s*(.+)$/i);
+        if (enMatch) {
+          block.en = enMatch[1].trim();
+          continue;
+        }
+
+        const ruMatch = line.match(/^RU:\s*(.+)$/i);
+        if (ruMatch) {
+          block.ru = ruMatch[1].trim();
+          continue;
+        }
+
+        const recognizedMatch = line.match(/^Recognized:\s*(.+)$/i);
+        if (recognizedMatch) {
+          block.recognized = recognizedMatch[1].trim();
+          continue;
+        }
+
+        if (/^-+$/i.test(line)) {
+          flushBlock();
+        }
+      }
+
+      flushBlock();
+      return map;
+    }
+
+    async function extractZipContents(file) {
+      const zip = await JSZip.loadAsync(file);
+      const wavFiles = [];
+      let txtBlob = null;
+
+      for (const entry of Object.values(zip.files)) {
+        if (entry.dir) continue;
+        const name = entry.name.replace(/^.*[\\/]/, '');
+        if (/\.wav$/i.test(name)) {
+          const blob = await entry.async('blob');
+          wavFiles.push(new File([blob], name, { type: 'audio/wav' }));
+        } else if (/\.txt$/i.test(name) && !txtBlob) {
+          txtBlob = await entry.async('blob');
+        }
+      }
+
+      return { wavFiles, txtBlob };
+    }
+
+    function getBaseName(name) {
+      return name.replace(/^.*[\\/]/, '').replace(/\.wav$/i, '');
+    }
+
+    function revokePreviewUrl() {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+      }
+    }
+
+    function renderItems() {
+      itemsList.innerHTML = '';
+      if (!items.length) {
+        itemsList.innerHTML = '<p>Пока нет файлов.</p>';
+        return;
+      }
+
+      for (const item of items) {
+        const card = document.createElement('div');
+        card.className = 'item-card';
+        card.innerHTML = `
+          <div class="item-header">
+            <div>
+              <div class="item-name">${item.name}</div>
+              <div class="status-badge ${item.isBroken ? 'status-bad' : 'status-ok'}">
+                ${item.isBroken ? 'Битый WAV' : 'OK'}
+              </div>
+            </div>
+            <button ${item.isBroken ? 'disabled' : ''}>Выбрать</button>
+          </div>
+          <div class="text-block"><strong>Текст:</strong> ${item.transcript || 'не найден'}</div>
+          <div class="text-block"><strong>Перевод:</strong> ${item.translation || 'не найден'}</div>
+          <div class="text-block"><strong>Дубляж:</strong> ${item.recording ? 'записан' : 'не записан'}</div>
+        `;
+
+        card.querySelector('button').addEventListener('click', () => selectItem(item));
+        itemsList.appendChild(card);
+      }
+    }
+
+    function updateDetailButtons(item) {
+      if (item.isBroken) {
+        recordButton.disabled = true;
+      } else {
+        recordButton.disabled = false;
+      }
+      stopRecordButton.disabled = true;
+      if (item.recording) {
+        playResultButton.disabled = false;
+        downloadResultButton.disabled = false;
+        resultFileName.textContent = item.recording.name;
+      } else {
+        playResultButton.disabled = true;
+        downloadResultButton.disabled = true;
+        resultFileName.textContent = 'нет';
+      }
+    }
+
+    function selectItem(item) {
+      selectedItem = item;
+      detailsPanel.style.display = 'grid';
+      detailName.textContent = item.name;
+      detailTranscript.textContent = item.transcript || 'не найден';
+      detailTranslation.textContent = item.translation || 'не найден';
+      revokePreviewUrl();
+      previewUrl = URL.createObjectURL(item.file);
+      previewPlayer.src = previewUrl;
+      previewPlayer.load();
+      updateDetailButtons(item);
+    }
+
+    async function startRecording() {
+      if (!selectedItem) return;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        status.textContent = 'Статус: запись не поддерживается.';
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioContext.createMediaStreamSource(stream);
+        const compressor = audioContext.createDynamicsCompressor();
+        
+        compressor.threshold.value = -50;
+        compressor.knee.value = 40;
+        compressor.ratio.value = 12;
+        compressor.attack.value = 0.003;
+        compressor.release.value = 0.25;
+        
+        const processor = audioContext.createScriptProcessor(4096, 1, 1);
+        recordingChunks = [];
+
+        processor.onaudioprocess = event => {
+          const inputData = event.inputBuffer.getChannelData(0);
+          recordingChunks.push(new Float32Array(inputData));
+        };
+
+        source.connect(compressor);
+        compressor.connect(processor);
+        processor.connect(audioContext.destination);
+
+        status.textContent = 'Статус: запись началась.';
+        recordButton.disabled = true;
+        stopRecordButton.disabled = false;
+
+        mediaRecorder = {
+          stop: () => {
+            source.disconnect();
+            compressor.disconnect();
+            processor.disconnect();
+            stream.getTracks().forEach(track => track.stop());
+            audioContext.close();
+
+            const samples = flattenFloat32Arrays(recordingChunks);
+            const wavBlob = encodeWav(samples, audioContext.sampleRate);
+            const name = `${selectedItem.name}C.wav`;
+            selectedItem.recording = new File([wavBlob], name, { type: 'audio/wav' });
+            updateDetailButtons(selectedItem);
+            renderItems();
+            status.textContent = 'Статус: дубляж записан.';
+            recordButton.disabled = false;
+            stopRecordButton.disabled = true;
+            mediaRecorder = null;
+            recordingChunks = [];
+          }
+        };
+      } catch (err) {
+        status.textContent = 'Статус: ошибка записи - ' + err.message;
+        console.error('Recording error:', err);
+      }
+    }
+
+    function flattenFloat32Arrays(chunks) {
+      const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+      const result = new Float32Array(length);
+      let offset = 0;
+      for (const chunk of chunks) {
+        result.set(chunk, offset);
+        offset += chunk.length;
+      }
+      return result;
+    }
+
+    function encodeWav(samples, sampleRate) {
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+
+      const writeString = (offset, string) => {
+        for (let i = 0; i < string.length; i++) {
+          view.setUint8(offset + i, string.charCodeAt(i));
+        }
+      };
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++, offset += 2) {
+        let s = Math.max(-1, Math.min(1, samples[i]));
+        s = s < 0 ? s * 0x8000 : s * 0x7fff;
+        view.setInt16(offset, s, true);
+      }
+
+      return new Blob([view], { type: 'audio/wav' });
+    }
+
+    function stopRecording() {
+      if (!mediaRecorder) return;
+      mediaRecorder.stop();
+    }
+
+    function playRecording() {
+      if (!selectedItem?.recording) {
+        status.textContent = 'Статус: нет записанного дубляжа.';
+        return;
+      }
+
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+      }
+
+      try {
+        const url = URL.createObjectURL(selectedItem.recording);
+        const audio = new Audio(url);
+        currentAudio = audio;
+
+        audio.onerror = () => {
+          status.textContent = 'Статус: ошибка воспроизведения.';
+          URL.revokeObjectURL(url);
+          currentAudio = null;
+        };
+
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          currentAudio = null;
+        };
+
+        audio.play().catch(err => {
+          status.textContent = 'Статус: ошибка воспроизведения - ' + err.message;
+          URL.revokeObjectURL(url);
+          currentAudio = null;
+        });
+      } catch (err) {
+        status.textContent = 'Статус: ошибка воспроизведения - ' + err.message;
+        currentAudio = null;
+      }
+    }
+
+    function downloadRecording() {
+      if (!selectedItem?.recording) {
+        status.textContent = 'Статус: нет записанного дубляжа.';
+        return;
+      }
+      try {
+        const url = URL.createObjectURL(selectedItem.recording);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = selectedItem.recording.name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+      } catch (err) {
+        status.textContent = 'Статус: ошибка скачивания - ' + err.message;
+      }
+    }
+
+    async function createDownloadZip() {
+      if (!items.length) return;
+
+      try {
+        downloadZipButton.disabled = true;
+        status.textContent = 'Статус: создаем ZIP...';
+
+        const zip = new JSZip();
+        zip.file('transcripts.txt', items.map(item =>
+          `${item.name}.wav\t${item.transcript || ''}\t${item.translation || ''}`
+        ).join('\n'));
+
+        for (const item of items) {
+          if (item.recording) {
+            zip.file(`${item.recording.name}`, item.recording);
+          }
+        }
+
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'dubbing-results.zip';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+        status.textContent = 'Статус: ZIP с дубляжами скачан успешно.';
+      } catch (err) {
+        status.textContent = 'Статус: ошибка скачивания ZIP - ' + err.message;
+        console.error('ZIP error:', err);
+      } finally {
+        downloadZipButton.disabled = items.length === 0;
+      }
+    }
+
+    async function verifyWavHeader(file) {
+      try {
+        const header = await file.slice(0, 12).arrayBuffer();
+        const view = new Uint8Array(header);
+        const riff = new TextDecoder('ascii').decode(view.slice(0, 4));
+        const wave = new TextDecoder('ascii').decode(view.slice(8, 12));
+        return riff === 'RIFF' && wave === 'WAVE';
+      } catch {
+        return false;
+      }
+    }
+
+    loadButton.addEventListener('click', async () => {
+      const zipFile = zipInput.files?.[0];
+      if (!zipFile) {
+        status.textContent = 'Статус: выберите ZIP файл.';
+        return;
+      }
+
+      loadButton.disabled = true;
+      status.textContent = 'Статус: загружаем...';
+
+      try {
+        const { wavFiles, txtBlob } = await extractZipContents(zipFile);
+        if (!txtBlob) {
+          status.textContent = 'Статус: в ZIP не найден TXT-файл.';
+          return;
+        }
+
+        const text = await txtBlob.text();
+        const transcriptMap = parseTranscriptText(text);
+
+        items = await Promise.all(wavFiles.map(async file => {
+          const baseName = getBaseName(file.name);
+          const key = baseName.toLowerCase();
+          const data = transcriptMap.get(key) || {};
+          const isBroken = !(await verifyWavHeader(file));
+          return {
+            name: baseName,
+            file,
+            transcript: data.transcript || '',
+            translation: data.translation || '',
+            isBroken,
+            recording: null
+          };
+        }));
+
+        items.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+        renderItems();
+        detailsPanel.style.display = 'none';
+        downloadZipButton.disabled = items.length === 0;
+        status.textContent = `Статус: загружено ${items.length} WAV файлов.`;
+      } catch (err) {
+        status.textContent = 'Статус: ошибка - ' + err.message;
+      } finally {
+        loadButton.disabled = false;
+      }
+    });
+
+    recordButton.addEventListener('click', startRecording);
+    stopRecordButton.addEventListener('click', stopRecording);
+    playResultButton.addEventListener('click', playRecording);
+    downloadResultButton.addEventListener('click', downloadRecording);
+    downloadZipButton.addEventListener('click', createDownloadZip);
+  </script>
+</body>
+</html>
